@@ -80,6 +80,15 @@ describe("gt5 vein", () => {
             assert.ok(Object.keys(vein.ores).length > 0, `${vein.vein} ores`)
         }
     })
+    it("veindefs dim", async () => {
+        const r = await api.getGT5VeinDefs({ dim: 0 })
+        assert.ok(v.GT5VeinDefsResultSchema.validate(r).error == undefined)
+
+        // dim 过滤后只剩该维度
+        assert.deepStrictEqual(Object.keys(r.dimensions), ["0"])
+        assert.ok(r.dimensions["0"].dimension == 0)
+        assert.ok(r.dimensions["0"].veins.length > 0)
+    })
     it("veins", async () => {
         const r = await api.getGT5Veins({ dim: 0 })
         assert.ok(v.GT5VeinListResultSchema.validate(r).error == undefined)

@@ -1,6 +1,7 @@
 package love.shirokasoke.webapi.webserver.handlers.gt5;
 
 import java.util.List;
+import java.util.Map;
 
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
@@ -12,6 +13,7 @@ import com.sun.net.httpserver.HttpExchange;
 import galacticgreg.api.enums.DimensionDef;
 import gregtech.common.WorldgenGTOreLayer;
 import love.shirokasoke.webapi.utils.GT5Veins;
+import love.shirokasoke.webapi.utils.McAccessor;
 import love.shirokasoke.webapi.webserver.RouteHandler;
 
 /**
@@ -26,12 +28,19 @@ public class GT5VeinDefHandler implements RouteHandler {
 
     @Override
     public void run(HttpExchange exchange) throws Exception {
+        Map<String, String> params = parseQueryParams(exchange);
+        Integer requested = GT5Veins.parseDimension(params);
+
         final ObjectNode data = mapper.createObjectNode();
         ObjectNode dimensions = data.putObject("dimensions");
-        for (Integer dimId : DimensionManager.getIDs()) {
-            WorldServer world = DimensionManager.getWorld(dimId);
-            if (world == null) continue;
-            dimensions.set(dimId.toString(), buildDimension(world));
+        if (requested == null) {
+            for (Integer dimId : DimensionManager.getIDs()) {
+                WorldServer world = DimensionManager.getWorld(dimId);
+                if (world == null) continue;
+                dimensions.set(dimId.toString(), buildDimension(world));
+            }
+        } else {
+            dimensions.set(requested.toString(), buildDimension(McAccessor.getWorld(requested)));
         }
 
         setCache(exchange, 86400);

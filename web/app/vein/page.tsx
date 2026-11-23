@@ -183,59 +183,57 @@ export default function VeinPage() {
 
     const depleted = veins.filter((vein) => vein.depleted).length
 
-    return (
-        <RContainer>
-            <H2>矿脉查询</H2>
-            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-            <Grid container spacing={1} sx={{ alignItems: "center", justifyContent: "center", p: 2 }}>
-                <Grid size="auto">
-                    <FormControl sx={{ minWidth: 240 }}>
-                        <InputLabel>维度</InputLabel>
-                        <Select
-                            value={dimensions.length > 0 ? dim : ""}
-                            label="维度"
-                            onChange={(e) => setDim(Number(e.target.value))}
-                            disabled={dimensions.length === 0}
-                        >
-                            {dimensions.map((d) => (
-                                <MenuItem key={d.dimension} value={d.dimension}>
-                                    {d.dimensionName || `维度 ${d.dimension}`}
-                                    <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-                                        (ID {d.dimension} · {d.veins.length} 种可生成)
-                                    </Typography>
-                                </MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                </Grid>
-                <Grid size="auto">
-                    <IconButton size="small" title="刷新" onClick={data}>
-                        <RefreshIcon />
-                    </IconButton>
-                </Grid>
-                <Grid size="auto">
-                    <Typography variant="body2" color="text.secondary">
-                        共 {veins.length} 条已生成矿脉
-                        {depleted > 0 && `，其中枯竭 ${depleted} 条`}
-                    </Typography>
-                </Grid>
+    return <RContainer>
+        <H2>矿脉查询</H2>
+        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        <Grid container spacing={1} sx={{ alignItems: "center", justifyContent: "center", p: 2 }}>
+            <Grid size="auto">
+                <FormControl sx={{ minWidth: 240 }}>
+                    <InputLabel>维度</InputLabel>
+                    <Select
+                        value={dimensions.length > 0 ? dim : ""}
+                        label="维度"
+                        onChange={(e) => setDim(Number(e.target.value))}
+                        disabled={dimensions.length === 0}
+                    >
+                        {dimensions.map((d) => (
+                            <MenuItem key={d.dimension} value={d.dimension}>
+                                {d.dimensionName || `维度 ${d.dimension}`}
+                                <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                                    (ID {d.dimension} · {d.veins.length} 种可生成)
+                                </Typography>
+                            </MenuItem>
+                        ))}
+                    </Select>
+                </FormControl>
             </Grid>
+            <Grid size="auto">
+                <IconButton size="small" title="刷新" onClick={data}>
+                    <RefreshIcon />
+                </IconButton>
+            </Grid>
+            <Grid size="auto">
+                <Typography variant="body2" color="textSecondary">
+                    共 {veins.length} 条已生成矿脉
+                    {depleted > 0 && `，其中枯竭 ${depleted} 条`}
+                </Typography>
+            </Grid>
+        </Grid>
 
-            <Paper sx={{ height: "70vh", width: "100%", mb: 2 }}>
-                <PersistentDataGrid
-                    storageKey="vein"
-                    rows={veins}
-                    columns={columns}
-                    loading={loading}
-                    getRowId={(row) => row.id}
-                    pageSizeOptions={[25, 50, 100, 500]}
-                    slotProps={{
-                        loadingOverlay: {
-                            variant: "skeleton",
-                        },
-                    }}
-                />
-            </Paper>
-        </RContainer >
-    )
+        <Paper sx={{ height: "70vh", width: "100%", mb: 2 }}>
+            <PersistentDataGrid
+                storageKey="vein"
+                rows={veins}
+                columns={columns}
+                loading={loading}
+                getRowId={(row) => row.id}
+                pageSizeOptions={[25, 50, 100, 500]}
+                slotProps={{
+                    loadingOverlay: {
+                        variant: "skeleton",
+                    },
+                }}
+            />
+        </Paper>
+    </RContainer >
 }

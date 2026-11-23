@@ -762,12 +762,13 @@ export class WebApiClient {
     }
 
     /**
-     * 列出各维度可生成的 GT5 矿脉定义（权重、抽取占比、规模、密度、高度范围与矿石构成）。
+     * 列出各维度可生成的 GT5 矿脉定义（权重、抽取占比、规模、密度、高度范围与矿石构成）
+     * 
      * @java [java](../../../src/main/java/love/shirokasoke/webapi/webserver/handlers/gt5/GT5VeinDefHandler.java)
      * @returns 使用 {@link GT5VeinDefsResultSchema} 验证
      */
-    getGT5VeinDefs(): Promise<GT5VeinDefsResult> {
-        return this.request<GT5VeinDefsResult>("/gt5/veindefs");
+    getGT5VeinDefs(params?: { dim?: number; dimension?: number }): Promise<GT5VeinDefsResult> {
+        return this.request<GT5VeinDefsResult>(`/gt5/veindefs${buildQuery(params ?? {})}`);
     }
 
     // region AE2

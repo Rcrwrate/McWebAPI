@@ -233,10 +233,7 @@ public final class McpRegistry {
                     "dim",
                     p("integer", false, "Dimension id, default 0"),
                     "vein",
-                    p(
-                        "string",
-                        false,
-                        "Ore mix name, case-insensitive, e.g. ore.mix.diamond (see list_gt5_veins)"),
+                    p("string", false, "Ore mix name, case-insensitive, e.g. ore.mix.diamond (see list_gt5_veins)"),
                     "radius",
                     p("integer", false, "Search radius in blocks, default 2048, max 8192"),
                     "limit",
@@ -248,13 +245,24 @@ public final class McpRegistry {
                 "list_gt5_veins",
                 "List every generated GT5 ore vein in a dimension, from the VisualProspecting server cache "
                     + "(chunk/block position, type, depletion state, source, ores/oreIds). Type definitions with "
-                    + "weight, size and Y range are available from /gt5/veindefs.",
+                    + "weight, size and Y range are available from list_gt5_vein_defs.",
                 "/gt5/veins",
                 "GET",
                 false,
                 list("dim"),
                 list(),
                 Map.of("dim", p("integer", true, "Dimension id, required"))));
+        add(
+            new McpTool(
+                "list_gt5_vein_defs",
+                "List GT5 ore vein type definitions grouped by dimension id under `dimensions`: weight, chance "
+                    + "within the dimension, size, density, Y range and ores/oreIds of each vein type.",
+                "/gt5/veindefs",
+                "GET",
+                false,
+                list("dim"),
+                list(),
+                Map.of("dim", p("integer", false, "Dimension id; omit to list every loaded dimension"))));
         add(
             new McpTool(
                 "get_ae_items",
