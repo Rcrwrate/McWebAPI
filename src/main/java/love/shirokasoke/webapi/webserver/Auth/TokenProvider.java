@@ -8,23 +8,25 @@ import java.util.Map;
 import love.shirokasoke.webapi.config.SecurityConfig;
 
 /**
- * 基于 Token 的认证提供者，兼容原有 authToken + authUrlPrefixes 配置
+ * 基于 Token 的认证
  */
-public class TokenAuthProvider implements AuthProvider {
+public class TokenProvider implements AuthProvider {
 
-    private int priority = 100;
-    private Map<String, String[]> urlCache = new HashMap<>();
+    protected final int priority;
+    protected Map<String, String[]> urlCache = new HashMap<>();
 
-    public TokenAuthProvider() {}
+    public TokenProvider() {
+        this.priority = 5;
+    }
 
-    public TokenAuthProvider(int priority) {
+    public TokenProvider(int priority) {
         this.priority = priority;
     }
 
     /**
      * 初始化 URL 前缀缓存
      */
-    public TokenAuthProvider setup(String[] urlPrefixes) {
+    public TokenProvider setup(String[] urlPrefixes) {
         urlCache.clear();
         for (String item : urlPrefixes) {
             String[] parts = item.split("\\|");

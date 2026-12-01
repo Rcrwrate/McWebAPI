@@ -2,9 +2,11 @@ package love.shirokasoke.webapi.webserver.Auth;
 
 import java.util.List;
 
-public class BannedPreProvider extends TokenAuthProvider {
+public class BannedPreProvider extends TokenProvider {
 
-    private int priority = 1;
+    public BannedPreProvider() {
+        super(-1);
+    }
 
     @Override
     public int getPriority() {

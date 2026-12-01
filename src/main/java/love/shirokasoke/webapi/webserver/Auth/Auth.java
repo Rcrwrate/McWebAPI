@@ -10,15 +10,15 @@ import love.shirokasoke.webapi.config.SecurityConfig;
 /**
  * 认证管理器
  * <p>
- * 按优先级从高到低（priority 数值从小到大）依次调用各 provider：
+ * 调用时按优先级从高到低（priority 数值从小到大）依次调用各 provider：
  * - 任一 provider 返回 PASS → 认证通过
  * - 任一 provider 返回 DENY → 认证失败
  * - provider 返回 SKIP → 跳过，继续下一个
- * - 所有 provider 都 SKIP → 默认通过（无需认证）
+ * - 所有 provider 都 SKIP → 认证失败
  */
 public class Auth {
 
-    /** 读多写少，使用 CopyOnWriteArrayList 保证线程安全 */
+    /** 读多写少 */
     private static final List<AuthProvider> providers = new CopyOnWriteArrayList<>();
 
     /**
@@ -26,12 +26,50 @@ public class Auth {
      */
     public static void init() {
         providers.clear();
-        if (SecurityConfig.authUrlPrefixes.length > 0 && !SecurityConfig.authToken.isEmpty()) {
-            registerProvider(new TokenAuthProvider().setup(SecurityConfig.authUrlPrefixes));
-        }
+
         if (SecurityConfig.bannedPrefixes.length > 0) {
             registerProvider(new BannedPreProvider().setup(SecurityConfig.bannedPrefixes));
         }
+
+        int priority;
+        if (SecurityConfig.authToken != null && !SecurityConfig.authToken.isEmpty()) {
+
+            priority = priorityOf("MD5TokenProvider");
+            if (priority >= 0 && SecurityConfig.authUrlPrefixes.length > 0) {
+                registerProvider(new MD5TokenProvider(priority).setup(SecurityConfig.authUrlPrefixes));
+            }
+
+            priority = priorityOf("TokenProvider");
+            if (priority >= 0 && SecurityConfig.authUrlPrefixes.length > 0) {
+                registerProvider(new TokenProvider(priority).setup(SecurityConfig.authUrlPrefixes));
+            }
+        }
+
+        priority = priorityOf("FinalProvider");
+        if (priority >= 0) {
+            registerProvider(new FinalProvider(priority));
+        }
+
+        if (providers.isEmpty()) {
+            MyMod.LOG.warn("No AuthProvider registered, check SecurityConfig.authChain");
+        }
+    }
+
+    /**
+     * 在 authChain 中查找指定 provider 的位置，未配置时返回 -1
+     */
+    private static int priorityOf(String name) {
+        String[] chain = SecurityConfig.authChain;
+        if (chain == null) {
+            return -1;
+        }
+        for (int i = 0; i < chain.length; i++) {
+            if (chain[i] != null && chain[i].trim()
+                .equalsIgnoreCase(name)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     public static void registerProvider(AuthProvider provider) {
@@ -75,7 +113,7 @@ public class Auth {
             }
         }
 
-        // 所有 provider 都 SKIP，默认通过
-        return true;
+        // 所有 provider 都 SKIP，默认不通过
+        return false;
     }
 }

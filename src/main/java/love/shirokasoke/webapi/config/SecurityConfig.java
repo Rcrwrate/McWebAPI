@@ -10,6 +10,12 @@ public class SecurityConfig {
     @Config.Comment("Simple token used to auth HTTP requests")
     public static String authToken = "";
 
+    @Config.Comment({ "Auth chain, executed in order; index = priority",
+        "'MD5TokenProvider': validate MD5 of authToken", "'TokenProvider': validate plain authToken",
+        "'FinalProvider': fallback, always PASS; remove it and requests are denied by default",
+        "Unlisted or unconfigured providers are not registered" })
+    public static String[] authChain = new String[] { "MD5TokenProvider", "TokenProvider", "FinalProvider" };
+
     @Config.Comment({ "List of URL prefixes which need auth",
         "Format: '<path>|GET|POST', e.g. '/setblock|GET|POST', '/chunk/force|GET|POST'" })
     public static String[] authUrlPrefixes = new String[] { "/setblock|GET|POST", "/chunk/force|GET|POST" };
