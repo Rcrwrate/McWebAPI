@@ -1,6 +1,6 @@
 "use client"
 
-import { useResetAPI } from "@/data/api";
+import { AUTH_TYPE_KEY, DEFAULT_AUTH_TYPE, createAuth, useResetAPI, type AuthType } from "@/data/api";
 import CachedIcon from '@mui/icons-material/Cached';
 import ColorLensIcon from '@mui/icons-material/ColorLens';
 import ImageIcon from '@mui/icons-material/Image';
@@ -29,6 +29,7 @@ const def = {
 export default function Setting() {
     const [url, setUrl] = useState(def.url)
     const [auth, setAuth] = useState(def.auth)
+    const [authType, setAuthType] = useState<AuthType>(DEFAULT_AUTH_TYPE)
     const [data, setdata] = useState<{ key: string; length: number; }[]>([])
     const [CacheStatus, setCS] = useState(false)
     const [noSSE, setNoSSE] = useState(false)
@@ -77,6 +78,8 @@ export default function Setting() {
     useEffect(() => {
         setUrl(localStorage.getItem("url") ?? def.url)
         setAuth(localStorage.getItem("auth") ?? def.auth)
+        const type = localStorage.getItem(AUTH_TYPE_KEY)
+        if (type === "token" || type === "md5") setAuthType(type)
         setNoSSE(localStorage.getItem("noSSE") === "true")
         cache()
     }, [])
@@ -90,11 +93,17 @@ export default function Setting() {
                     <SettingsIcon /> WebAPI地址
                 </H2>
                 <Grid container sx={{ p: 2, justifyContent: "center" }} spacing={2}>
-                    <Grid size={{ xs: 12, md: 6 }}>
-                        <TextField label="WebAPI地址" variant="outlined" value={url} onChange={(e) => { setUrl(e.target.value) }} />
+                    <Grid size={{ xs: 12, md: 4 }}>
+                        <TextField fullWidth label="WebAPI地址" variant="outlined" value={url} onChange={(e) => { setUrl(e.target.value) }} />
                     </Grid>
-                    <Grid size={{ xs: 12, md: 6 }}>
-                        <TextField label="Auth" variant="outlined" value={auth} onChange={(e) => { setAuth(e.target.value) }} />
+                    <Grid size={{ xs: 12, md: 4 }}>
+                        <TextField fullWidth label="Auth" variant="outlined" value={auth} onChange={(e) => { setAuth(e.target.value) }} />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 4 }}>
+                        <TextField fullWidth select label="认证方式" variant="outlined" value={authType} onChange={(e) => { setAuthType(e.target.value as AuthType) }}>
+                            <MenuItem value="md5">MD5 Token</MenuItem>
+                            <MenuItem value="token">Token</MenuItem>
+                        </TextField>
                     </Grid>
                     <Grid size={{ xs: 12, md: 12 }}>
                         <Stack direction="row" spacing={2} sx={{ justifyContent: "center", flexWrap: "wrap" }} useFlexGap >
@@ -117,6 +126,7 @@ export default function Setting() {
                     </Grid>
                     <Button variant="contained" color="success" onClick={() => {
                         localStorage.setItem("url", url)
+                        localStorage.setItem(AUTH_TYPE_KEY, authType)
                         if (auth.length > 0) {
                             localStorage.setItem("auth", auth)
                         } else {
@@ -126,7 +136,11 @@ export default function Setting() {
                         enqueueSnackbar("保存成功", { variant: "success" })
                     }}>保存修改</Button>
                     <Button variant="contained" color="info" onClick={async () => {
-                        const api = new WebApiClient({ baseUrl: url, authToken: auth, fetch: (input: RequestInfo | URL, init?: RequestInit) => window.fetch(input, init) })
+                        const api = new WebApiClient({
+                            baseUrl: url,
+                            auth: createAuth(authType, auth),
+                            fetch: (input: RequestInfo | URL, init?: RequestInit) => window.fetch(input, init)
+                        })
                         try {
                             const r = await api.getRoot()
                             enqueueSnackbar(`连接成功，服务端版本 ${r.version}`, { variant: "success" })
@@ -137,6 +151,7 @@ export default function Setting() {
                     <Button variant="contained" color="error" onClick={() => {
                         setUrl(def.url)
                         setAuth(def.auth)
+                        setAuthType(DEFAULT_AUTH_TYPE)
                         enqueueSnackbar("已重置，但未保存", { variant: "warning" })
                     }}>重置设置</Button>
                 </Grid>

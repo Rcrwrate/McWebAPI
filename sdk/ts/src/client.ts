@@ -1,4 +1,5 @@
 import { fetchEventSource } from "@microsoft/fetch-event-source";
+import type { AuthHandler } from "./auth";
 import type { analyzeAECraftingJobTree } from "./utils/ae2";
 import type {
     AE2Pattern,
@@ -123,10 +124,12 @@ import type {
 
 export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
+export type { AuthHandler } from "./auth";
 
 export interface WebApiClientOptions {
     baseUrl: string;
-    authToken?: string;
+    /** 可选鉴权实例，如 `new MD5TokenAuth(token)`，或自定义实现 {@link AuthHandler} 的类 */
+    auth?: AuthHandler;
     fetch?: FetchLike;
 }
 
@@ -149,13 +152,13 @@ function unwrapApiResponse<T>(body: ApiResponse<T>): T {
 
 export class WebApiClient {
     private baseUrl: string;
-    private authToken?: string;
+    private auth?: AuthHandler;
     private fetchImpl: FetchLike;
     public SSE: boolean | undefined = undefined;
 
     constructor(options: WebApiClientOptions) {
         this.baseUrl = options.baseUrl.replace(/\/$/, "");
-        this.authToken = options.authToken;
+        this.auth = options.auth;
         const globalFetch =
             typeof globalThis !== "undefined" ? (globalThis as Record<string, unknown>).fetch : undefined;
         this.fetchImpl = options.fetch || (globalFetch as FetchLike) || undefined;
@@ -167,9 +170,9 @@ export class WebApiClient {
     }
 
     private async request<T>(path: string, init?: RequestInit): Promise<T> {
-        const req = new Request(`${this.baseUrl}${path}`, init)
-        if (this.authToken) {
-            req.headers.set("Authorization", this.authToken);
+        let req = new Request(`${this.baseUrl}${path}`, init)
+        if (this.auth) {
+            req = await this.auth.apply(req);
         }
         const res = await this.fetchImpl(req);
         const contentType = res.headers.get("content-type") || "";
@@ -227,45 +230,63 @@ export class WebApiClient {
         if (init?.body !== undefined) {
             headers["Content-Type"] = "application/json";
         }
-        if (this.authToken) {
-            headers["Authorization"] = this.authToken;
-        }
 
-        fetchEventSource(url, {
-            signal: controller.signal,
-            method: init?.method,
-            body: init?.body,
-            headers,
-            openWhenHidden: true,
-            fetch: this.fetchImpl,
-            onopen: async (response) => {
-                if (!response.ok) {
-                    const body = (await response.json().catch(() => null)) as { message?: string } | null;
-                    throw new WebApiError(body?.message || response.statusText, response.status, body);
-                }
-                const contentType = response.headers.get("content-type") || "";
-                if (!contentType.includes("text/event-stream")) {
-                    throw new WebApiError(`Expected content-type to be text/event-stream, actual: ${contentType}`, response.status);
-                }
-            },
-            onmessage: (event) => {
-                if (event.event === "error") {
-                    errorCallback(new Error(event.data));
-                    return;
-                }
-                if (event.event !== eventName) return;
-                try {
-                    callback(parse(event.data));
-                } catch (err) {
+        const start = async () => {
+            // 构造完整请求交给认证模块，之后直接把处理后的 Request 交给 fetchEventSource，
+            // 从而保留认证模块对 URL / method / body / headers 的修改（如带 body 的时间戳签名）
+            const probe = new Request(url, {
+                method: init?.method ?? (init?.body === undefined ? "GET" : "POST"),
+                body: init?.body,
+                headers,
+            });
+            const authed = this.auth ? await this.auth.apply(probe) : probe;
+            if (controller.signal.aborted) return;
+
+            // fetchEventSource 会用 options.headers 覆盖 Request 自带的请求头，这里原样透传处理后的头
+            const finalHeaders: Record<string, string> = {};
+            authed.headers.forEach((value, key) => {
+                finalHeaders[key] = value;
+            });
+
+            fetchEventSource(authed, {
+                signal: controller.signal,
+                headers: finalHeaders,
+                openWhenHidden: true,
+                fetch: this.fetchImpl,
+                onopen: async (response) => {
+                    if (!response.ok) {
+                        const body = (await response.json().catch(() => null)) as { message?: string } | null;
+                        throw new WebApiError(body?.message || response.statusText, response.status, body);
+                    }
+                    const contentType = response.headers.get("content-type") || "";
+                    if (!contentType.includes("text/event-stream")) {
+                        throw new WebApiError(`Expected content-type to be text/event-stream, actual: ${contentType}`, response.status);
+                    }
+                },
+                onmessage: (event) => {
+                    if (event.event === "error") {
+                        errorCallback(new Error(event.data));
+                        return;
+                    }
+                    if (event.event !== eventName) return;
+                    try {
+                        callback(parse(event.data));
+                    } catch (err) {
+                        errorCallback(err instanceof Error ? err : new Error(String(err)));
+                    }
+                },
+                onerror: (err) => {
                     errorCallback(err instanceof Error ? err : new Error(String(err)));
-                }
-            },
-            onerror: (err) => {
-                errorCallback(err instanceof Error ? err : new Error(String(err)));
-                // 停止库内自动重连，由调用方决定是否重新订阅
-                throw err;
-            },
-        }).catch(() => { /* 已通过 errorCallback 上报 */ });
+                    // 停止库内自动重连，由调用方决定是否重新订阅
+                    throw err;
+                },
+            }).catch(() => { /* 已通过 errorCallback 上报 */ });
+        };
+
+        start().catch(err => {
+            // 鉴权钩子等建连前的异常
+            errorCallback(err instanceof Error ? err : new Error(String(err)));
+        });
 
         return controller;
     }

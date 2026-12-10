@@ -3,6 +3,7 @@ package love.shirokasoke.webapi.webserver.Auth;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
 import java.util.List;
 
 import love.shirokasoke.webapi.config.SecurityConfig;
@@ -14,7 +15,7 @@ public class MD5TokenProvider extends TokenProvider {
 
     private static final char[] HEX = "0123456789abcdef".toCharArray();
 
-    final private String md5 = md5Hex(SecurityConfig.authToken);
+    private static final long SECONDS_PER_HOUR = 3600L;
 
     public MD5TokenProvider() {
         super();
@@ -22,6 +23,34 @@ public class MD5TokenProvider extends TokenProvider {
 
     public MD5TokenProvider(int priority) {
         super(priority);
+    }
+
+    /**
+     * token 缓存
+     */
+    private record CachedToken(long hour, String token) {}
+
+    private static volatile CachedToken cache;
+
+    /**
+     * 计算当前小时对应的 MD5 token
+     */
+    public static String currentToken() {
+        String authToken = SecurityConfig.authToken;
+        if (authToken == null || authToken.isEmpty()) {
+            return "";
+        }
+        long hour = Instant.now()
+            .getEpochSecond() / SECONDS_PER_HOUR;
+
+        CachedToken cached = cache;
+        if (cached != null && cached.hour() == hour) {
+            return cached.token();
+        }
+
+        String token = md5Hex(authToken + hour);
+        cache = new CachedToken(hour, token);
+        return token;
     }
 
     /**
@@ -57,10 +86,11 @@ public class MD5TokenProvider extends TokenProvider {
         if (authorization == null || authorization.size() != 1) {
             return AuthResult.deny("missing or invalid Authorization header");
         }
+        final String expected = currentToken();
         for (String auth : authorization) {
             if (auth != null) {
                 String token = auth.startsWith("Bearer ") ? auth.substring(7) : auth;
-                if (md5.equals(token)) {
+                if (expected.equals(token)) {
                     return AuthResult.pass();
                 }
             }

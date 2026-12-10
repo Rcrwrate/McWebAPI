@@ -14,17 +14,28 @@ npm install @shirokasoke/webapi-sdk
 ## 快速开始
 
 ```ts
-import { WebApiClient, WebApiError } from "@shirokasoke/webapi-sdk";
+import { WebApiClient, WebApiError, MD5TokenAuth } from "@shirokasoke/webapi-sdk";
 
 const client = new WebApiClient({
     baseUrl: "http://localhost:40002",
-    authToken: "xxx", // 可选，原值作为 Authorization 头发送
+    auth: new MD5TokenAuth("xxx"), // 可选，认证模块
 });
 
 const tps = await client.getTPS();                        // Record<string, TPSInfo>
 const block = await client.getBlock({ x: 64, y: 64, z: 64, dim: 0 });
 const icon = await client.getItemIcon({ id: 4 });         // ArrayBuffer
 ```
+
+## 鉴权
+
+`auth` 接收一个实现 `AuthHandler` 接口的类实例：`apply(request: Request): Request | Promise<Request>`，作用于普通请求与 SSE 订阅
+
+SDK 内置：
+
+| 鉴权类 | 对应服务端 | 说明 |
+| --- | --- | --- |
+| `MD5TokenAuth` | `MD5TokenProvider` | 发送 `md5(token + 当前 UTC+0 小时序号)`，按小时缓存，整点自动轮换 |
+| `StaticAuth` | `TokenProvider` | token 原样发送 |
 
 - 所有方法返回 `ApiResponse<T>` 解包后的 `data`；HTTP 错误或业务失败（`success=false`）抛出 `WebApiError`（含 `message` / `status` / `body`）
 - 图片、贴图等二进制接口返回 `ArrayBuffer`

@@ -1,18 +1,28 @@
 "use client"
 
-import { WebApiClient } from "@shirokasoke/webapi-sdk";
+import { MD5TokenAuth, StaticAuth, WebApiClient } from "@shirokasoke/webapi-sdk";
 import { createContext, useCallback, useContext, useState } from "react";
 
+/** localStorage 中的鉴权方式：md5 = MD5TokenAuth，token = StaticAuth */
+export type AuthType = "md5" | "token"
+export const AUTH_TYPE_KEY = "authType"
+export const DEFAULT_AUTH_TYPE: AuthType = "md5"
+
+/** 按用户选择的鉴权方式创建实例，未填写 token 时返回 undefined */
+export function createAuth(type: string | null, token: string | null) {
+    if (!token) return undefined
+    return type === "token" ? new StaticAuth(token) : new MD5TokenAuth(token)
+}
+
 function createClient(): WebApiClient {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth") : null;
+    const type = typeof window !== "undefined" ? localStorage.getItem(AUTH_TYPE_KEY) : null;
     const client = new WebApiClient({
         baseUrl:
             typeof window !== "undefined"
                 ? (localStorage.getItem("url") ?? "http://127.0.0.1:40002/")
                 : "http://127.0.0.1:40002/",
-        authToken:
-            typeof window !== "undefined"
-                ? (localStorage.getItem("auth") ?? undefined)
-                : undefined,
+        auth: createAuth(type, token),
         fetch: (input: RequestInfo | URL, init?: RequestInit) =>
             window.fetch(input, init),
     });

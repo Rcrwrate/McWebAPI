@@ -11,13 +11,14 @@ public class SecurityConfig {
     public static String authToken = "";
 
     @Config.Comment({ "Auth chain, executed in order; index = priority",
-        "'MD5TokenProvider': validate MD5 of authToken", "'TokenProvider': validate plain authToken",
+        "'MD5TokenProvider': validate MD5(authToken + current UTC hour), rotates hourly",
+        "'TokenProvider': validate plain authToken",
         "'FinalProvider': fallback, always PASS; remove it and requests are denied by default",
         "Unlisted or unconfigured providers are not registered" })
     public static String[] authChain = new String[] { "MD5TokenProvider", "TokenProvider", "FinalProvider" };
 
     @Config.Comment({ "List of URL prefixes which need auth",
-        "Format: '<path>|GET|POST', e.g. '/setblock|GET|POST', '/chunk/force|GET|POST'" })
+        "Format: '<path>|GET|POST|PATCH|DELETE', e.g. '/setblock|GET|POST', '/chunk/force|GET|POST', '/gt5/batch|GET|PATCH|POST', '/ae/cpu|GET|POST|DELETE'" })
     public static String[] authUrlPrefixes = new String[] { "/setblock|GET|POST", "/chunk/force|GET|POST" };
 
     @Config.Comment({ "List of URL prefixes to ban",

@@ -22,6 +22,8 @@
         "url", "auth",         // API 设置
         "noSw",                // Service Worker 开关
         "noSSE",               // SSE 推送开关
+        "auth",
+        "authType"
     ]
 
     function today() {
