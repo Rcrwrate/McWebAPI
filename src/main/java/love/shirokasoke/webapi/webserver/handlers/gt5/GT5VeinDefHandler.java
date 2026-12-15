@@ -49,6 +49,7 @@ public class GT5VeinDefHandler implements RouteHandler {
 
     private ObjectNode buildDimension(WorldServer world) {
         int dimension = world.provider.dimensionId;
+
         String dimensionName = DimensionDef.getDimensionName(world);
 
         List<WorldgenGTOreLayer> layers = GT5Veins.candidates(dimensionName);
@@ -59,7 +60,7 @@ public class GT5VeinDefHandler implements RouteHandler {
 
         ObjectNode node = mapper.createObjectNode();
         node.put("dimension", dimension);
-        node.put("dimensionName", dimensionName);
+        node.put("dimensionName", world.provider.getDimensionName());
 
         ArrayNode veins = node.putArray("veins");
         for (WorldgenGTOreLayer layer : layers) {

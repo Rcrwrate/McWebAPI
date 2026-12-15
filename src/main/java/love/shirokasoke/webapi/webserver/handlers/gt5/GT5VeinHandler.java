@@ -12,7 +12,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sinthoras.visualprospecting.database.OreVeinPosition;
 import com.sun.net.httpserver.HttpExchange;
 
-import galacticgreg.api.enums.DimensionDef;
 import gregtech.common.WorldgenGTOreLayer;
 import love.shirokasoke.webapi.utils.GT5Veins;
 import love.shirokasoke.webapi.utils.McAccessor;
@@ -46,7 +45,7 @@ public class GT5VeinHandler implements RouteHandler {
         boolean excludeDepleted = !"false".equalsIgnoreCase(params.get("excludeDepleted"));
 
         WorldServer world = McAccessor.getWorld(co.dimension);
-        String dimensionName = DimensionDef.getDimensionName(world);
+        String dimensionName = world.provider.getDimensionName();
 
         int radiusChunks = Math.min(MAX_RADIUS_CHUNKS, (radius + 15) >> 4);
         int centerChunkX = co.posX >> 4;

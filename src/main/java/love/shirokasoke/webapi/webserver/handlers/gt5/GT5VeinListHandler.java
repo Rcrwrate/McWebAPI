@@ -11,7 +11,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sinthoras.visualprospecting.database.OreVeinPosition;
 import com.sun.net.httpserver.HttpExchange;
 
-import galacticgreg.api.enums.DimensionDef;
 import love.shirokasoke.webapi.utils.GT5Veins;
 import love.shirokasoke.webapi.utils.McAccessor;
 import love.shirokasoke.webapi.utils.VeinProspection;
@@ -34,7 +33,7 @@ public class GT5VeinListHandler implements RouteHandler {
         if (dimension == null) throw new ApiException(400, "Missing DimensionID");
 
         WorldServer world = McAccessor.getWorld(dimension);
-        String dimensionName = DimensionDef.getDimensionName(world);
+        String dimensionName = world.provider.getDimensionName();
 
         List<OreVeinPosition> entries = VeinProspection.scanAll(dimension);
         // 底层按 long 键散列，顺序不稳定，按区块排序让同一份数据每次输出一致

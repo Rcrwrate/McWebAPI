@@ -4,7 +4,7 @@ rm -rf "/tmp/GTNH"
 mkdir -p "/tmp/GTNH"
 cd "/tmp/GTNH"
 git init -q -b main
-git remote add origin "https://cnb:${CNB_TOKEN}@cnb.cool/shirokasoke/GTNH"
+git remote add origin "https://cnb:${CNB_TOKEN}@cnb.cool/MoriaRuruka/mc/GTNH"
 
 git sparse-checkout init --cone
 git sparse-checkout set 2.9.0

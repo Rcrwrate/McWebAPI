@@ -23,6 +23,11 @@ do
     echo "$line"
     rm "/workspace/GTNH-server/mods/$line"
 done
+ls /workspace/GTNH-server/mods/ | grep webapi | while read line
+do
+    echo "$line"
+    rm "/workspace/GTNH-server/mods/$line"
+done
 set +e
 rm /workspace/GTNH-server/logs/falsepattern_tmp/.depscan_cache
 set -e

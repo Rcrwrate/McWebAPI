@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import gregtech.api.interfaces.tileentity.IGregTechDeviceInformation;
 import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.metatileentity.BaseMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -89,7 +90,7 @@ public final class GT5Utils {
         data.put("euCapacity", bmte.getEUCapacity());
         ArrayNode info = data.putArray("Info");
         for (String i : bmte.getInfoData()) {
-            info.add(i);
+            info.add(IGregTechDeviceInformation.decode(i));
         }
         ObjectNode rawInfo = data.putObject("rawInfo");
         for (Entry<String, String> e : bmte.getInfoMap()
