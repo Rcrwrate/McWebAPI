@@ -1,9 +1,14 @@
 "use client"
 
 import { AUTH_TYPE_KEY, DEFAULT_AUTH_TYPE, createAuth, useResetAPI, type AuthType } from "@/data/api";
+import { decodeBase64, encodeBase64 } from "@/data/base64";
+import CP from "@/data/Clipboard";
 import CachedIcon from '@mui/icons-material/Cached';
 import ColorLensIcon from '@mui/icons-material/ColorLens';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import ContentPasteIcon from '@mui/icons-material/ContentPaste';
 import ImageIcon from '@mui/icons-material/Image';
+import ImportExportIcon from '@mui/icons-material/ImportExport';
 import SettingsIcon from '@mui/icons-material/Settings';
 import StreamIcon from '@mui/icons-material/Stream';
 import { Button, FormControl, Grid, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, styled } from "@mui/material";
@@ -105,25 +110,6 @@ export default function Setting() {
                             <MenuItem value="token">Token</MenuItem>
                         </TextField>
                     </Grid>
-                    <Grid size={{ xs: 12, md: 12 }}>
-                        <Stack direction="row" spacing={2} sx={{ justifyContent: "center", flexWrap: "wrap" }} useFlexGap >
-                            <p>SSE实时推送</p>
-                            <Button variant="outlined" color={noSSE ? "error" : "success"} onClick={() => {
-                                if (noSSE) {
-                                    localStorage.setItem("noSSE", "false")
-                                    setNoSSE(false)
-                                    enqueueSnackbar(`已启用SSE推送`, { variant: 'info' })
-                                } else {
-                                    localStorage.setItem("noSSE", "true")
-                                    setNoSSE(true)
-                                    enqueueSnackbar(`已禁用SSE推送`, { variant: 'info' })
-                                }
-                                resetAPI()
-                            }}>
-                                {noSSE ? "已禁用" : "已启用"}
-                            </Button>
-                        </Stack>
-                    </Grid>
                     <Button variant="contained" color="success" onClick={() => {
                         localStorage.setItem("url", url)
                         localStorage.setItem(AUTH_TYPE_KEY, authType)
@@ -158,7 +144,23 @@ export default function Setting() {
                 <H2>
                     <StreamIcon /> SSE推送
                 </H2>
-
+                <Stack direction="row" spacing={2} sx={{ justifyContent: "center", flexWrap: "wrap" }} useFlexGap >
+                    <p>SSE实时推送</p>
+                    <Button variant="outlined" color={noSSE ? "error" : "success"} onClick={() => {
+                        if (noSSE) {
+                            localStorage.setItem("noSSE", "false")
+                            setNoSSE(false)
+                            enqueueSnackbar(`已启用SSE推送`, { variant: 'info' })
+                        } else {
+                            localStorage.setItem("noSSE", "true")
+                            setNoSSE(true)
+                            enqueueSnackbar(`已禁用SSE推送`, { variant: 'info' })
+                        }
+                        resetAPI()
+                    }}>
+                        {noSSE ? "已禁用" : "已启用"}
+                    </Button>
+                </Stack>
                 <H2>
                     <CachedIcon /> 缓存控制
                 </H2>
@@ -230,7 +232,7 @@ export default function Setting() {
                 <H2>
                     <ImageIcon />图片来源
                 </H2>
-                <div style={{ paddingTop: 10 }}>
+                <div style={{ paddingTop: 10, paddingBottom: 10 }}>
                     <p>暂不支持采用其他图片来源</p>
                     <FormControl>
                         <Select value={"default"} disabled>
@@ -238,6 +240,55 @@ export default function Setting() {
                         </Select>
                     </FormControl>
                 </div>
+                <H2>
+                    <ImportExportIcon />配置管理
+                </H2>
+                <Stack direction="row" spacing={2} sx={{ justifyContent: "center", flexWrap: "wrap" }} useFlexGap>
+                    <Button variant="contained" color="primary" startIcon={<ContentCopyIcon />} onClick={() => {
+                        const data: Record<string, string> = {}
+                        for (let i = 0; i < localStorage.length; i++) {
+                            const key = localStorage.key(i)
+                            if (key === null) continue
+                            const value = localStorage.getItem(key)
+                            if (value !== null) data[key] = value
+                        }
+                        CP(encodeBase64(JSON.stringify(data)))
+                    }}>
+                        导出配置到剪贴板
+                    </Button>
+                    <Button variant="contained" color="info" startIcon={<ContentPasteIcon />} onClick={async () => {
+                        try {
+                            const text = (await navigator.clipboard.readText()).trim()
+                            if (!text) {
+                                return enqueueSnackbar("剪贴板为空", { variant: "warning" })
+                            }
+                            let parsed: unknown
+                            try {
+                                parsed = JSON.parse(decodeBase64(text))
+                            } catch {
+                                return enqueueSnackbar("剪贴板内容不是有效的 Base64 配置", { variant: "error" })
+                            }
+                            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+                                return enqueueSnackbar("配置格式无效", { variant: "error" })
+                            }
+                            const entries = Object.entries(parsed as Record<string, unknown>)
+                            if (entries.some(([, value]) => typeof value !== "string")) {
+                                return enqueueSnackbar("配置格式无效", { variant: "error" })
+
+                            }
+                            localStorage.clear()
+                            for (const [key, value] of entries) {
+                                localStorage.setItem(key, value as string)
+                            }
+                            enqueueSnackbar("配置导入成功，即将刷新页面", { variant: "success" })
+                            setTimeout(() => window.location.reload(), 1000)
+                        } catch (e) {
+                            enqueueSnackbar(`导入失败: ${e}`, { variant: "error" })
+                        }
+                    }}>
+                        从剪贴板导入配置
+                    </Button>
+                </Stack>
             </Grid>
             <Grid size={12}>
                 <H2>
