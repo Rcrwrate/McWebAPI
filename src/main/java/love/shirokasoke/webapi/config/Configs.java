@@ -15,6 +15,7 @@ public final class Configs {
         ConfigurationManager.registerConfig(McpConfig.class);
         ConfigurationManager.registerConfig(StaticResourceConfig.class);
         ConfigurationManager.registerConfig(ItemThreadConfig.class);
+        ConfigurationManager.registerConfig(OtherConfig.class);
         ConfigurationManager.registerConfig(AE2Config.class);
         ConfigurationManager.registerConfig(RecipeConfig.class);
         ConfigurationManager.registerConfig(TickConfig.class);

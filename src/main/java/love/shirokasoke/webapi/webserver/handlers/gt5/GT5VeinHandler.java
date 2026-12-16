@@ -43,6 +43,7 @@ public class GT5VeinHandler implements RouteHandler {
         int radius = parseInt(params.get("radius"), DEFAULT_RADIUS, MIN_RADIUS, MAX_RADIUS);
         int limit = parseInt(params.get("limit"), DEFAULT_LIMIT, 1, MAX_LIMIT);
         boolean excludeDepleted = !"false".equalsIgnoreCase(params.get("excludeDepleted"));
+        VeinProspection.TeamView teamView = VeinProspection.resolveTeamView(params, co.dimension);
 
         WorldServer world = McAccessor.getWorld(co.dimension);
         String dimensionName = world.provider.getDimensionName();
@@ -74,8 +75,10 @@ public class GT5VeinHandler implements RouteHandler {
 
         List<OreVeinPosition> picked = new ArrayList<>();
         for (OreVeinPosition entry : entries) {
+            if (teamView != null && !teamView.isDiscovered(entry)) continue;
             if (target != null && !target.equals(entry.veinType.name)) continue;
-            if (excludeDepleted && entry.isDepleted()) continue;
+            boolean depleted = teamView != null ? teamView.isDepleted(entry) : entry.isDepleted();
+            if (excludeDepleted && depleted) continue;
             picked.add(entry);
         }
         picked.sort(Comparator.comparingDouble(entry -> distanceSq(entry, co.posX, co.posZ)));
@@ -99,7 +102,8 @@ public class GT5VeinHandler implements RouteHandler {
 
         ArrayNode veins = data.putArray("veins");
         for (OreVeinPosition entry : picked) {
-            ObjectNode node = GT5Veins.veinNode(entry);
+            boolean depleted = teamView != null ? teamView.isDepleted(entry) : entry.isDepleted();
+            ObjectNode node = GT5Veins.veinNode(entry, depleted);
             node.put("distance", GT5Veins.round(Math.sqrt(distanceSq(entry, co.posX, co.posZ)), 2));
             veins.add(node);
         }

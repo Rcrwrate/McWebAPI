@@ -754,6 +754,8 @@ export class WebApiClient {
      * @param params.radius 搜索半径（方块），默认 2048，范围 16~8192
      * @param params.limit 最大返回条数，默认 32，范围 1~512
      * @param params.excludeDepleted 是否跳过已枯竭矿脉，默认 true
+     * @param params.player 玩家名或 UUID；传入后仅返回该玩家所在团队的已发现矿脉，枯竭状态按团队数据判断
+     * @param params.team 团队名或 UUID；传入后仅返回该团队已发现矿脉与枯竭状态，非该团队成员不可见
      * @java [java](../../../src/main/java/love/shirokasoke/webapi/webserver/handlers/gt5/GT5VeinHandler.java)
      * @returns 使用 {@link GT5VeinQueryResultSchema} 验证
      */
@@ -767,18 +769,26 @@ export class WebApiClient {
         radius?: number;
         limit?: number;
         excludeDepleted?: boolean;
+        player?: string;
+        team?: string;
     }): Promise<GT5VeinQueryResult> {
         return this.request<GT5VeinQueryResult>(`/gt5/vein${buildQuery(params)}`);
     }
 
     /**
-     * 列出指定维度全部已生成的 GT5 矿脉（读取 VisualProspecting 服务端缓存），按区块坐标排序。
+     * 列出指定维度的 GT5 矿脉（读取 VisualProspecting 服务端缓存），按区块坐标排序。
      *
+     * 传入 `player` 或 `team` 时仅返回该 GTNHLib 团队已发现的矿脉，并按团队数据标记枯竭状态；
+     * 玩家不在该团队时不可见（返回空列表）。不传时返回服务端缓存中全部已生成矿脉。
      * 矿脉定义（权重、规模、高度范围等）见 {@link getGT5VeinDefs}。
+     * @param params.player 按玩家所在团队过滤（玩家名或 UUID）
+     * @param params.team 按团队过滤（团队名或 UUID）
      * @java [java](../../../src/main/java/love/shirokasoke/webapi/webserver/handlers/gt5/GT5VeinListHandler.java)
      * @returns 使用 {@link GT5VeinListResultSchema} 验证
      */
-    getGT5Veins(params: { dim: number } | { dimension: number }): Promise<GT5VeinListResult> {
+    getGT5Veins(params:
+        | { dim: number; player?: string; team?: string }
+        | { dimension: number; player?: string; team?: string }): Promise<GT5VeinListResult> {
         return this.request<GT5VeinListResult>(`/gt5/veins${buildQuery(params)}`);
     }
 

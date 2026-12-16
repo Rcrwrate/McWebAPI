@@ -91,6 +91,10 @@ public final class GT5Veins {
     // region JSON 输出
 
     public static ObjectNode veinNode(OreVeinPosition entry) {
+        return veinNode(entry, entry.isDepleted());
+    }
+
+    public static ObjectNode veinNode(OreVeinPosition entry, boolean depleted) {
         ObjectNode node = Constant.mapper.createObjectNode();
         VeinType type = entry.veinType;
         node.put("vein", type.name);
@@ -100,7 +104,7 @@ public final class GT5Veins {
         node.put("x", entry.getBlockX());
         node.put("z", entry.getBlockZ());
         node.put("blockSize", type.blockSize);
-        node.put("depleted", entry.isDepleted());
+        node.put("depleted", depleted);
         node.put(
             "source",
             entry.getSource()

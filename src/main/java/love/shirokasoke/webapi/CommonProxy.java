@@ -62,6 +62,7 @@ public class CommonProxy {
         ServerThreadDispatcher.setSlowTasksPerTick(TickConfig.maxPerTick);
         ServerThreadDispatcher.setBudgetMs(TickConfig.budgetMs);
 
+        event.registerServerCommand(new love.shirokasoke.webapi.server.TeamDepletionCommand());
         if (UpdateConfig.enableUpdateCheck) {
             new love.shirokasoke.webapi.thread.UpdateChecker().checkAsync();
         }
@@ -79,6 +80,7 @@ public class CommonProxy {
         Lang.setup(LocalizationConfig.langFiles);
         love.shirokasoke.webapi.thread.TPSRecorder._start_();
         love.shirokasoke.webapi.thread.DynamicBudgetTask._start_();
+        love.shirokasoke.webapi.thread.TeamDepletionSync._start_();
     }
 
     // Called when the server is stopping
@@ -86,6 +88,7 @@ public class CommonProxy {
         CloudflaredTunnel.stop();
         love.shirokasoke.webapi.thread.TPSRecorder._stop_();
         love.shirokasoke.webapi.thread.DynamicBudgetTask._stop_();
+        love.shirokasoke.webapi.thread.TeamDepletionSync._stop_();
         WebServer.stop();
     }
 }

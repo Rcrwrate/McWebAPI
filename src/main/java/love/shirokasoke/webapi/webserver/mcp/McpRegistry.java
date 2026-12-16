@@ -217,11 +217,13 @@ public final class McpRegistry {
                 "Find the nearest known GT5 ore vein of a given type, read from the VisualProspecting server cache. "
                     + "Omit vein to search any type; a name is only checked against the GT registry (case-insensitive), "
                     + "so a valid type with no hit returns an empty list instead of an error. "
-                    + "excludeDepleted (default true) skips veins marked depleted.",
+                    + "excludeDepleted (default true) skips veins marked depleted. "
+                    + "Provide player or team to view the discovery/depletion state of that GTNHLib team only; "
+                    + "players outside the team see no team data.",
                 "/gt5/vein",
                 "GET",
                 false,
-                list("x", "y", "z", "dim", "vein", "radius", "limit", "excludeDepleted"),
+                list("x", "y", "z", "dim", "vein", "radius", "limit", "excludeDepleted", "player", "team"),
                 list(),
                 Map.of(
                     "x",
@@ -239,19 +241,31 @@ public final class McpRegistry {
                     "limit",
                     p("integer", false, "Max results, default 1, max 32"),
                     "excludeDepleted",
-                    p("boolean", false, "Skip veins the server cache marks as depleted, default true"))));
+                    p("boolean", false, "Skip veins marked depleted, default true"),
+                    "player",
+                    p("string", false, "Player name or UUID; restricts results and depletion state to their team"),
+                    "team",
+                    p("string", false, "Team name or UUID; restricts results and depletion state to that team"))));
         add(
             new McpTool(
                 "list_gt5_veins",
-                "List every generated GT5 ore vein in a dimension, from the VisualProspecting server cache "
+                "List GT5 ore veins in a dimension from the VisualProspecting server cache "
                     + "(chunk/block position, type, depletion state, source, ores/oreIds). Type definitions with "
-                    + "weight, size and Y range are available from list_gt5_vein_defs.",
+                    + "weight, size and Y range are available from list_gt5_vein_defs. "
+                    + "Provide player or team to restrict results to that GTNHLib team's discovered veins and "
+                    + "depletion markers; players outside the team see no team data.",
                 "/gt5/veins",
                 "GET",
                 false,
-                list("dim"),
+                list("dim", "player", "team"),
                 list(),
-                Map.of("dim", p("integer", true, "Dimension id, required"))));
+                Map.of(
+                    "dim",
+                    p("integer", true, "Dimension id, required"),
+                    "player",
+                    p("string", false, "Player name or UUID; restricts results and depletion state to their team"),
+                    "team",
+                    p("string", false, "Team name or UUID; restricts results and depletion state to that team"))));
         add(
             new McpTool(
                 "list_gt5_vein_defs",

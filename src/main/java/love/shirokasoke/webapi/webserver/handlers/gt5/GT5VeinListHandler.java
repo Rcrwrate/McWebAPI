@@ -34,8 +34,13 @@ public class GT5VeinListHandler implements RouteHandler {
 
         WorldServer world = McAccessor.getWorld(dimension);
         String dimensionName = world.provider.getDimensionName();
+        VeinProspection.TeamView teamView = VeinProspection.resolveTeamView(params, dimension);
 
         List<OreVeinPosition> entries = VeinProspection.scanAll(dimension);
+        if (teamView != null) {
+            // 可以从团队数据中直接恢复区块坐标，暂且不优化
+            entries.removeIf(entry -> !teamView.isDiscovered(entry));
+        }
         // 底层按 long 键散列，顺序不稳定，按区块排序让同一份数据每次输出一致
         entries.sort(
             Comparator.comparingInt((OreVeinPosition entry) -> entry.chunkX)
@@ -47,7 +52,8 @@ public class GT5VeinListHandler implements RouteHandler {
 
         ArrayNode veins = data.putArray("veins");
         for (OreVeinPosition entry : entries) {
-            veins.add(GT5Veins.veinNode(entry));
+            boolean depleted = teamView != null ? teamView.isDepleted(entry) : entry.isDepleted();
+            veins.add(GT5Veins.veinNode(entry, depleted));
         }
         sendResponse(exchange, data);
     }
