@@ -10,10 +10,10 @@ const api = new WebApiClient({ baseUrl: "http://localhost:40002" });
 
 
 describe("AE", async () => {
-    // /?x=-25&y=116&z=63
-    const x = -25
-    const y = 116
-    const z = 63
+    // /?x=110&y=94&z=205
+    const x = 110
+    const y = 94
+    const z = 205
     const dimension = 0
 
     it("MEs", async () => {
@@ -48,7 +48,7 @@ describe("AE", async () => {
 
 
     it("me", async () => {
-        const r = await api.aeME({ x: -72, y: 118, z: 69 })
+        const r = await api.aeME({ x, y, z, dimension })
         const check = Joi.array().items(
             v.AE2PatternSchema.append({
                 slot: Joi.number().required(),
@@ -60,12 +60,12 @@ describe("AE", async () => {
 
     it("send", async () => {
         const r = await api.aeCraft({
-            "x": 163,
-            "y": 138,
-            "z": -184,
-            "dimension": 0
+            "x": x,
+            "y": y,
+            "z": z,
+            "dimension": dimension
         }, {
-            id: 7437,
+            id: 7638,
             Damage: 12357,
             Count: 1
         })
@@ -75,11 +75,11 @@ describe("AE", async () => {
 
     it("send fluid", async () => {
         const r = await api.aeCraft({
-            "x": 163,
-            "y": 138,
-            "z": -184,
-            "dimension": 0
-        }, { "id": 1272, "Count": 1000, "Type": "fluid" })
+            "x": x,
+            "y": y,
+            "z": z,
+            "dimension": dimension
+        }, { "id": 562, "Count": 1000, "Type": "fluid" })
         console.log(v.AECraftingTaskResultSchema.validate(r))
         assert.ok(v.AECraftingTaskResultSchema.validate(r).error == undefined)
     })

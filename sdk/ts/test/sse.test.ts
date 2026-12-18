@@ -22,10 +22,10 @@ const api = new WebApiClient({ baseUrl: "http://localhost:40002" });
 
 
 describe("AE", async () => {
-    // /?x=-25&y=116&z=63
-    const x = -25
-    const y = 116
-    const z = 63
+    // /?x=110&y=94&z=205
+    const x = 110
+    const y = 94
+    const z = 205
     const dimension = 0
 
     it("items sse", async () => {

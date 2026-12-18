@@ -117,8 +117,8 @@ describe(`batchSetBlock?x=${x}&y=${y}&z=${z}&dim=-1`, async () => {
 
 describe(`batchSetBlock with nbt?x=${x}&y=${y}&z=${z}&dim=-1`, async () => {
     const dim = -1;
-    /** 原版箱子，用于验证 TileEntity 的 NBT 写入 */
-    const id = 3711;
+    /** 投影照明灯，用于验证 TileEntity 的 NBT 写入 */
+    const id = 11192;
     const metadata = 16;
     const nbt = "AwABeP///8MIAAJpZAAjdGlsZS5wcm9qZWN0cmVkLmlsbHVtaW5hdGlvbi5sYW1wfDADAAF6AAAAZgMAAXkAAAB0AQADaW52AQEAA3BvdwAEAAVzY2hlZP//////////AA==";
 

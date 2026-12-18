@@ -44,7 +44,7 @@ describe("recipes", () => {
     })
 
     it("gt by item", async () => {
-        const r = await api.getGTRecipes({ type: "output", id: 7437, damage: 2631, limit: 10 })
+        const r = await api.getGTRecipes({ type: "output", id: 7638, damage: 2631, limit: 10 })
         assert.ok(v.GTRecipesResultSchema.validate(r).error == undefined)
     })
 

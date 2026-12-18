@@ -9,10 +9,10 @@ import Joi from "joi";
 const api = new WebApiClient({ baseUrl: "http://localhost:40002" });
 
 (async () => {
-    // /?x=-23&y=118&z=63
-    const x = -23
-    const y = 118
-    const z = 63
+    // /?x=110&y=94&z=205
+    const x = 110
+    const y = 94
+    const z = 205
     const dimension = 0
     //@ts-ignore
     const r = await api.aeNodes({ x, y, z, dimension })

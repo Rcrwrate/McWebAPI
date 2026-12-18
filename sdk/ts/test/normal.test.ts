@@ -20,12 +20,12 @@ describe("normal", () => {
     })
     // 箱子测试
     it("block", async () => {
-        const r = await api.getBlock({ x: -17, y: 116, z: 58 })
+        const r = await api.getBlock({ x: 110, y: 95, z: 205 })
         assert.ok(v.BlockDetailSchema.validate(r).error == undefined)
     })
     // 流体储罐
     it("fluidTank", async () => {
-        const r = await api.getBlock({ x: -30, y: 119, z: 99 })
+        const r = await api.getBlock({ x: 129, y: 95, z: 203 })
         assert.ok(v.BlockDetailSchema.validate(r).error == undefined)
     })
     it("blocks", async () => {
@@ -39,7 +39,7 @@ describe("normal", () => {
         r.map(i => v.ItemSchema.validate(i).error == undefined)
     })
     it("subitems", async () => {
-        const r = await api.getItem({ id: 4144 })
+        const r = await api.getItem({ id: 7638 })
         if (r.HasSubtypes) {
             assert.ok(r.subs)
             assert.ok(r.subs.length > 100)

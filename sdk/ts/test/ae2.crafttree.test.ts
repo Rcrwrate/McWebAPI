@@ -14,10 +14,10 @@ import {
 import type { AECraftingJobTree, AECraftingRequestNode } from "../src";
 
 const api = new WebApiClient({ baseUrl: "http://localhost:40002" });
-const craftCoords = { x: 163, y: 138, z: -184, dimension: 0 };
+const craftCoords = { x: 110, y: 94, z: 205, dimension: 0 };
 
-/** 热钒镐合金锭（gregtech:gt.metaitem.01@12357） */
-const vanadiumIngot = { id: 7437, Damage: 12357, Count: 1 };
+/** 热钒镓合金锭（gregtech:gt.metaitem.01@12357） */
+const vanadiumIngot = { id: 7638, Damage: 12357, Count: 1 };
 
 /** 从 WebApiError 中取出失败响应体并校验其结构，返回其中的合成树 */
 function extractErrorTree(err: unknown): AECraftingJobTree {
@@ -66,7 +66,7 @@ describe("AE crafting tree (real server)", () => {
     it("reports missing materials through the error body tree", async () => {
         // 网络材料远不足以合成 100 万个钒镐锭，服务端返回 simulation 失败并附带合成树
         await assert.rejects(
-            api.aeCraft(craftCoords, { id: 7437, Damage: 12357, Count: 1000000 }),
+            api.aeCraft(craftCoords, { id: 7638, Damage: 12357, Count: 1000000 }),
             (err: unknown) => {
                 const tree = extractErrorTree(err);
                 const analysis = analyzeAECraftingJobTree(tree);
@@ -75,7 +75,7 @@ describe("AE crafting tree (real server)", () => {
                 assert.ok(analysis.reasons.includes("SIMULATED"));
                 assert.ok(analysis.simulatedTasks.length > 0);
                 assert.ok(analysis.missing.length > 0);
-                const missingIngot = analysis.missing.find(stack => stack.id === 7437);
+                const missingIngot = analysis.missing.find(stack => stack.id === 7638);
                 assert.ok(missingIngot != undefined, "missing stacks should contain the requested item");
                 assert.ok(missingIngot.stackSize > 0);
                 // 缺失数量来自 simulated 解析器的 resolved，不应超过全树 simulated 解析器总量
@@ -105,7 +105,7 @@ describe("AE crafting tree (real server)", () => {
         try {
             const result = await api.aeCraft(
                 { ...craftCoords, detail: "all" },
-                { id: 1272, Count: 1000, Type: "fluid" },
+                { id: 562, Count: 1000, Type: "fluid" },
             );
             const check = AECraftingTaskResultSchema.validate(result);
             assert.ok(check.error == undefined, check.error?.message ?? "unexpected");

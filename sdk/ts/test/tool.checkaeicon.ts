@@ -4,7 +4,7 @@ import { loadExisting, saveMissingIcons } from "./tool.missing-icon-util";
 
 const api = new WebApiClient({ baseUrl: "http://localhost:40002" });
 
-const AE_COORDS = { x: -25, y: 116, z: 63 };
+const AE_COORDS = { x: 110, y: 94, z: 205 };
 
 (async () => {
     const result = await api.aeItems(AE_COORDS);

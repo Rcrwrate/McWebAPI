@@ -8,9 +8,9 @@ import Joi from "joi";
 
 const api = new WebApiClient({ baseUrl: "http://localhost:40002" })
 
-const x = -25
-const y = 116
-const z = 63
+const x = 110
+const y = 94
+const z = 205
 const dimension = 0
 
 const main = async () => {
