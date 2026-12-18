@@ -36,12 +36,12 @@ import {
 } from "@mui/material"
 import { keyframes } from "@mui/system"
 import type { GridColDef, GridRowSelectionModel } from "@mui/x-data-grid-pro"
-import type { GT5MachineInfo, GT5MachineType } from "@shirokasoke/webapi-sdk"
+import type { GT5BatchError, GT5BatchJobResult, GT5MachineInfo, GT5MachineType } from "@shirokasoke/webapi-sdk"
 import { default as LinkC } from "next/link"
 import { enqueueSnackbar } from "notistack"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { SavedGT5Machine } from "./data"
-import { clearSavedMachines, getSavedMachines } from "./data"
+import { clearSavedMachines, getSavedMachines, removeMachine } from "./data"
 
 interface TypeMeta {
     label: string
@@ -227,6 +227,8 @@ export default function GT5Page() {
     const api = useAPI()
     const [machines, setMachines] = useState<SavedGT5Machine[]>([])
     const [liveMachines, setLiveMachines] = useState<GT5Row[]>([])
+    const [fetchErrors, setFetchErrors] = useState<GT5BatchError[]>([])
+    const [errorsTruncated, setErrorsTruncated] = useState(0)
     const [loaded, setLoaded] = useState(false)
     const [rowSelection, setRowSelection] = useState<GridRowSelectionModel>({ type: "include", ids: new Set() })
 
@@ -241,6 +243,18 @@ export default function GT5Page() {
     }))
     const [refreshSec, setRefreshSec] = useState<number>(5)
     const batchID = useRef("")
+    const applyJob = (job: GT5BatchJobResult) => {
+        batchID.current = job.id
+        setLiveMachines(job.machines?.map((i): GT5Row => ({
+            ...i,
+            id: `(${i.x}, ${i.y}, ${i.z}) [${i.dimension}]`,
+            status: machineStatus(i)
+        })) ?? [])
+        const errors = job.errors ?? []
+        console.warn("[GT5] 数据获取失败的坐标:", errors)
+        setFetchErrors(errors)
+        setErrorsTruncated(job.errorsTruncated ?? 0)
+    }
     const fetchMachine = async () => {
         if (machines.length > 0 && api) {
             let job
@@ -253,27 +267,28 @@ export default function GT5Page() {
                 batchID.current = t.id
                 job = await api.waitForGT5BatchJob(t.id)
             }
-            setLiveMachines(job.machines?.map((i): GT5Row => ({
-                ...i,
-                id: `(${i.x}, ${i.y}, ${i.z}) [${i.dimension}]`,
-                status: machineStatus(i)
-            })) ?? [])
+            applyJob(job)
         }
     }
 
     const fetchMachineSSE = async () => {
         if (machines.length > 0 && api) {
             const req = machines.filter(i => ["MULTIBLOCK", "SINGLE", "GENERATOR"].includes(i.machineType)).map(i => ({ x: i.x, y: i.y, z: i.z, dimension: i.dimension }))
-            const sse = api.gt5BatchSseCallback(req, (job) => {
-                batchID.current = job.id
-                setLiveMachines(job.machines?.map((i): GT5Row => ({
-                    ...i,
-                    id: `(${i.x}, ${i.y}, ${i.z}) [${i.dimension}]`,
-                    status: machineStatus(i)
-                })) ?? [])
-            }, (e) => { enqueueSnackbar(`${e}`, { variant: "error" }) }, { interval: refreshSec })
+            const sse = api.gt5BatchSseCallback(req, (job) => applyJob(job), (e) => { enqueueSnackbar(`${e}`, { variant: "error" }) }, { interval: refreshSec })
             return () => sse.abort()
         }
+    }
+
+    const removeErrorMachines = (targets: GT5BatchError[]) => {
+        if (targets.length === 0) return
+        for (const t of targets) removeMachine(t.x, t.y, t.z, t.dimension)
+        // 坐标列表已变化，下次请求需要重新提交任务而不是复用旧任务
+        batchID.current = ""
+        setMachines(getSavedMachines())
+        const remaining = fetchErrors.filter((e) => !targets.some((t) => t.x === e.x && t.y === e.y && t.z === e.z && t.dimension === e.dimension))
+        setFetchErrors(remaining)
+        if (remaining.length === 0) setErrorsTruncated(0)
+        enqueueSnackbar(`已移除 ${targets.length} 个坐标`, { variant: "success" })
     }
 
     const doAction = async (target: GT5Row, action: "start" | "stop") => {
@@ -361,7 +376,10 @@ export default function GT5Page() {
                 <Button variant="outlined" color="error" disabled={machines.length === 0}
                     startIcon={<DeleteIcon />} onClick={() => {
                         clearSavedMachines()
+                        batchID.current = ""
                         setMachines(getSavedMachines())
+                        setFetchErrors([])
+                        setErrorsTruncated(0)
                         enqueueSnackbar("已清空所有设备数据", { variant: "success" })
                     }}>清空数据</Button>
             </Stack>
@@ -375,6 +393,13 @@ export default function GT5Page() {
                         暂无设备数据
                     </Typography>
                 ) : <>
+                    {fetchErrors.length > 0 && (
+                        <Button fullWidth size="large" variant="outlined" color="error"
+                            startIcon={<DeleteIcon />} sx={{ mb: 2 }}
+                            onClick={() => removeErrorMachines(fetchErrors)}>
+                            数据获取失败（{fetchErrors.length + errorsTruncated} 个坐标），点击移除
+                        </Button>
+                    )}
                     <MultiProgressLegend
                         segments={STATUS_ORDER.map((s, i) => ({
                             value: i === 0 ? 1 : 0,
