@@ -40,6 +40,21 @@ public final class GT5Batch {
     private static final long JOB_TTL_MS = 30 * 60 * 1000L;
     private static final AtomicLong ID_GENERATOR = new AtomicLong(0);
 
+    private static class ErrorCoordinate extends coordinates {
+
+        private final String err;
+
+        public ErrorCoordinate(coordinates coord, String err) {
+            super(coord.posX, coord.posY, coord.posZ, coord.dimension);
+            this.err = err;
+        }
+
+        @Override
+        public ObjectNode tObjectNode() {
+            return super.tObjectNode().put("err", this.err);
+        }
+    }
+
     public static class BatchJob {
 
         final String id;
@@ -52,7 +67,7 @@ public final class GT5Batch {
         final AtomicInteger failCount = new AtomicInteger(0);
         volatile long finishTime;
         volatile int runCount = 0;
-        final List<String> errors = new ArrayList<>();
+        final List<ErrorCoordinate> errors = new ArrayList<>();
         // 每次执行产生一份新结果
         volatile ArrayNode results = mapper.createArrayNode();
 
@@ -63,15 +78,17 @@ public final class GT5Batch {
             this.createTime = System.currentTimeMillis();
         }
 
-        void addError(String error) {
-            synchronized (errors) {
-                if (errors.size() < 1000) {
-                    errors.add(error);
-                }
+        void addError(coordinates coord, String error) {
+            if (errors.size() < 1000) {
+                errors.add(new ErrorCoordinate(coord, error));
             }
         }
 
-        /** 重置执行状态以便重新运行 */
+        /**
+         * 重置执行状态以便重新运行
+         * 
+         * @apiNote 确保任务已完成 {@link #getStatus()}
+         */
         void resetForRerun() {
             completedCount.set(0);
             successCount.set(0);
@@ -79,9 +96,7 @@ public final class GT5Batch {
             finishTime = 0;
             startTime = 0;
             runCount++;
-            synchronized (errors) {
-                errors.clear();
-            }
+            errors.clear();
             results = mapper.createArrayNode();
         }
 
@@ -108,16 +123,16 @@ public final class GT5Batch {
             }
 
             // 错误详情（最多 100 条）
-            synchronized (errors) {
-                if (!errors.isEmpty()) {
-                    ArrayNode errArr = data.putArray("errors");
-                    int limit = Math.min(errors.size(), 100);
-                    for (int i = 0; i < limit; i++) {
-                        errArr.add(errors.get(i));
-                    }
-                    if (errors.size() > 100) {
-                        data.put("errorsTruncated", errors.size() - 100);
-                    }
+            if (!errors.isEmpty()) {
+                ArrayNode errArr = data.putArray("errors");
+                int limit = Math.min(errors.size(), 100);
+                for (int i = 0; i < limit; i++) {
+                    errArr.add(
+                        errors.get(i)
+                            .tObjectNode());
+                }
+                if (errors.size() > 100) {
+                    data.put("errorsTruncated", errors.size() - 100);
                 }
             }
 
@@ -178,7 +193,7 @@ public final class GT5Batch {
                     fetchMachine(server, job, coord);
                 } catch (Exception e) {
                     job.failCount.incrementAndGet();
-                    job.addError(Logs.e(e));
+                    job.addError(coord, Logs.e(e));
                 } finally {
                     int completed = job.completedCount.incrementAndGet();
                     if (completed >= job.total) {
@@ -190,11 +205,9 @@ public final class GT5Batch {
     }
 
     /**
-     * 缓存条目是否仍存活。
-     * <p>
-     * {@link MetaTileEntity#isValid()} 内部校验 MTE 的 base 指针与 TE 的 dead 标志，
-     * 覆盖拆机、invalidate、区块卸载三类失效场景；
-     * 再比对一次指针，确保条目里的 MTE 与 TE 仍是同一台机器的组合。
+     * 缓存条目是否仍存活
+     * 
+     * @see {@link MetaTileEntity#isValid()}
      */
     private static boolean isAlive(CacheEntry entry) {
         MetaTileEntity mte = entry.mte();
@@ -223,15 +236,7 @@ public final class GT5Batch {
         if (data == null) {
             // 非 GT5 机器（或机器已失效且现场无法解析），计入失败
             job.failCount.incrementAndGet();
-            job.addError(
-                "Not a valid GT5 machine at [" + coord.posX
-                    + ","
-                    + coord.posY
-                    + ","
-                    + coord.posZ
-                    + ",dim="
-                    + coord.dimension
-                    + "]");
+            job.addError(coord, "Not a valid GT5 machine");
             return;
         }
         final MetaTileEntity mte = data.mte();
@@ -249,9 +254,6 @@ public final class GT5Batch {
         GT5Utils.writeState(igte, machine.putObject("state"));
         GT5Utils.write(mte, machine);
         ClassUtils.getClassInfo(mte, machine);
-
-        synchronized (job.results) {
-            job.results.add(machine);
-        }
+        job.results.add(machine);
     }
 }

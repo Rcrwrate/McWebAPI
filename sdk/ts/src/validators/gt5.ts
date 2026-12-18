@@ -1,5 +1,6 @@
 import Joi from "joi";
 import type {
+    GT5BatchError,
     GT5BatchJobResult,
     GT5BatchMachineCoord,
     GT5BatchSubmitResult,
@@ -13,7 +14,7 @@ import type {
     GT5VeinListResult,
     GT5VeinQueryResult,
 } from "../types/gt5";
-import { ClassInfoSchema } from "./common";
+import { ClassInfoSchema, CoordinatesSchema } from "./common";
 import { FluidSchema } from "./fluid";
 import { NBTCompoundSchema } from "./item";
 
@@ -168,6 +169,10 @@ export const GT5BatchRerunResultSchema = Joi.object({
 
 export const GT5BatchJobStatusSchema = Joi.string().valid("pending", "running", "completed");
 
+export const GT5BatchErrorSchema = Joi.object<GT5BatchError>({
+    err: Joi.string().required(),
+}).concat(CoordinatesSchema);
+
 export const GT5BatchJobResultSchema = Joi.object<GT5BatchJobResult>({
     id: Joi.string().required(),
     total: Joi.number().required(),
@@ -179,7 +184,7 @@ export const GT5BatchJobResultSchema = Joi.object<GT5BatchJobResult>({
     createTime: Joi.number().required(),
     finishTime: Joi.number().optional(),
     durationMs: Joi.number().optional(),
-    errors: Joi.array().items(Joi.string()).optional(),
+    errors: Joi.array().items(GT5BatchErrorSchema).optional(),
     errorsTruncated: Joi.number().optional(),
     machines: Joi.array().items(GT5MachineInfoSchema).optional(),
 });

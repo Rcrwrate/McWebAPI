@@ -1,4 +1,4 @@
-import type { ClassInfo } from "./common";
+import type { ClassInfo, Coordinates } from "./common";
 import type { Fluid } from "./fluid";
 import type { NBTCompound } from "./item";
 
@@ -171,6 +171,10 @@ export interface GT5BatchRerunResult {
 
 export type GT5BatchJobStatus = "pending" | "running" | "completed";
 
+export interface GT5BatchError extends Coordinates {
+    err: string;
+}
+
 /** GET /gt5/batch 查询结果 */
 export interface GT5BatchJobResult {
     id: string;
@@ -183,7 +187,7 @@ export interface GT5BatchJobResult {
     createTime: number;
     finishTime?: number;
     durationMs?: number;
-    errors?: string[];
+    errors?: GT5BatchError[];
     errorsTruncated?: number;
     machines?: GT5MachineInfo[];
 }
