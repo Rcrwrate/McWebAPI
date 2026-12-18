@@ -26,8 +26,10 @@ import appeng.api.storage.data.IItemList;
 import appeng.me.cache.GridStorageCache;
 import love.shirokasoke.webapi.MyMod;
 import love.shirokasoke.webapi.config.AE2Config;
+import love.shirokasoke.webapi.mixins.late.AECrafting.NetworkMonitorAccess;
 import love.shirokasoke.webapi.server.ServerThreadDispatcher;
 import love.shirokasoke.webapi.utils.Fluids;
+import love.shirokasoke.webapi.utils.IAEStackSafe;
 import love.shirokasoke.webapi.utils.Items;
 import love.shirokasoke.webapi.utils.Logs;
 import love.shirokasoke.webapi.webserver.RouteHandler.ApiException;
@@ -205,13 +207,16 @@ public final class AEItem {
      * 访问{@code cachedList} -> {@link appeng.util.item.ItemList#setRecords}/{@link appeng.util.item.FluidList#records}
      * <p>
      * 类型 {@link it.unimi.dsi.fastutil.objects.ObjectOpenHashSet} (非线程安全，非fail-fast，需要注意，getStorageList会触发cachedList重建)
-     * 
-     * @apiNote 必须在主线程操作
      */
-    private static RawSnapshot collectSnapshot(IGrid grid) {
+    public static RawSnapshot collectSnapshot(IGrid grid) {
+        final boolean isServer = "Server thread".equals(
+            Thread.currentThread()
+                .getName());
         IStorageGrid storageGrid = grid.getCache(IStorageGrid.class);
         IMEMonitor<IAEItemStack> itemInventory = storageGrid.getItemInventory();
-        IItemList<IAEItemStack> itemList = itemInventory.getStorageList();
+        IItemList<IAEItemStack> itemList = !isServer && itemInventory instanceof NetworkMonitorAccess na
+            ? IAEStackSafe.snapshot(na.$getCachedList())
+            : itemInventory.getStorageList();
         int count = itemList.size();
         ItemStack[] stacks = new ItemStack[count];
         long[] stackSizes = new long[count];
@@ -229,7 +234,9 @@ public final class AEItem {
 
         // 流体库存快照
         IMEMonitor<IAEFluidStack> fluidInventory = storageGrid.getFluidInventory();
-        IItemList<IAEFluidStack> fluidList = fluidInventory.getStorageList();
+        IItemList<IAEFluidStack> fluidList = !isServer && fluidInventory instanceof NetworkMonitorAccess na
+            ? IAEStackSafe.snapshot(na.$getCachedList())
+            : fluidInventory.getStorageList();
         int fluidCount = fluidList.size();
         FluidStack[] fluidStacks = new FluidStack[fluidCount];
         long[] fluidStackSizes = new long[fluidCount];
@@ -307,7 +314,7 @@ public final class AEItem {
      * <p>
      * 该方法为纯计算，不依赖主线程，可在工作线程执行。这也是占用耗时的大头。
      */
-    private static byte[] buildJsonBytesFromSnapshot(RawSnapshot snap) {
+    public static byte[] buildJsonBytesFromSnapshot(RawSnapshot snap) {
         ArrayNode items = mapper.createArrayNode();
         for (int i = 0; i < snap.stacks.length; i++) {
             if (snap.stacks[i] == null) continue;

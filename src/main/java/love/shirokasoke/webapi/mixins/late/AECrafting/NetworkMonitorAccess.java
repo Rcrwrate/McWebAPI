@@ -12,9 +12,9 @@ import appeng.me.cache.NetworkMonitor;
  * 避免调用 {@link NetworkMonitor#getStorageList()} 触发非线程安全的缓存重建
  */
 @Mixin(NetworkMonitor.class)
-public interface NetworkMonitorAccess {
+public interface NetworkMonitorAccess<T extends IAEStack<?>> {
 
     /** 直接访问 {@link NetworkMonitor#cachedList} */
     @Accessor(value = "cachedList", remap = false)
-    IItemList<IAEStack<?>> $getCachedList();
+    IItemList<IAEStack<T>> $getCachedList();
 }

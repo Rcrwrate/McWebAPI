@@ -58,6 +58,8 @@ public class LateMixinsLoader implements ILateMixinLoader {
             // craft
             if (MixinConfig.late.enableAECraftJoboffThread) {
                 mixins.add("AECrafting.MECraftingInventoryMixin");
+            }
+            if (MixinConfig.late.enableAECraftJoboffThread | MixinConfig.late.enableAEItemDirectAccess) {
                 mixins.add("AECrafting.NetworkMonitorAccess");
             }
         }

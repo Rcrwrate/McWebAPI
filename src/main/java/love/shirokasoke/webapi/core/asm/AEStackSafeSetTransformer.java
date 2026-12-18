@@ -77,8 +77,7 @@ public class AEStackSafeSetTransformer implements IClassTransformer {
                     continue;
                 }
 
-                // 只改写 "new X; dup; invokespecial X.<init>()V" 这一种形态，三个条件缺一不可：
-                // 少了 DUP/构造器校验，就可能把一个与我们无关的合法序列改坏。
+                // 只改写 "new X; dup; invokespecial X.<init>()V" 这一种形态
                 final AbstractInsnNode dupInsn = newInsn.getNext();
                 if (dupInsn == null || dupInsn.getOpcode() != Opcodes.DUP) {
                     continue;

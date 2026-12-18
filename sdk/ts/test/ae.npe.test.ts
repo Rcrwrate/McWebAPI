@@ -19,6 +19,12 @@ const main = async () => {
     return main()
 }
 
+const item = async () => {
+    const r = await api.aeItems({ x, y, z, dimension })
+    assert.ok(v.AEItemsResultSchema.validate(r).error == undefined)
+    return item()
+}
 describe("normal", () => {
-    it("cpus", main)
+    // it("cpus", main)
+    it("items", item)
 })

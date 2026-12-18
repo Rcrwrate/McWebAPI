@@ -83,6 +83,11 @@ public class MixinConfig {
         @Config.DefaultBoolean(true)
         public boolean enableAECraftJoboffThread;
 
+        @Config.Comment({ "allow /ae/item to read AE2 item/fluid storage directly off the server thread,",
+            "so data may lag slightly behind the network" })
+        @Config.DefaultBoolean(false)
+        public boolean enableAEItemDirectAccess;
+
         @Config.Comment("VisualProspecting world cache: replace reflection with Mixin accessors (WorldCache#dimensions)")
         @Config.DefaultBoolean(true)
         public boolean enableVPWorldCacheAccess;
