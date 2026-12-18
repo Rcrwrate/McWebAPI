@@ -123,12 +123,7 @@ public final class AEItem {
     }
 
     /**
-     * 后台缓存刷新任务。每 {@link #REFRESH_INTERVAL_SECONDS} 秒触发一次：
-     * <ol>
-     * <li>若距上次访问超过 {@link #IDLE_TIMEOUT_MS} 毫秒，则终止该 grid 的缓存；</li>
-     * <li>把"主线程数据采集"提交到服务器主线程慢队列， 采集完成后再把"JSON 构建"派发到
-     * {@link #JSON_WORKER} 子线程，从而把耗时的部分移出主线程。</li>
-     * </ol>
+     * 后台缓存刷新任务。每 {@link #REFRESH_INTERVAL_SECONDS} 秒触发一次
      */
     private static final class RefreshTask implements Runnable {
 
